@@ -661,7 +661,7 @@ const _ideasPL=VIEWS.ideas;VIEWS.ideas=()=>{_ideasPL();$$("#v-ideas datalist opt
 TST.splice(0,TST.length,["todo","รอบรีฟ"],["doing","กำลังดำเนินการ"],["review","รอตรวจ"],["published","ดำเนินการเสร็จแล้ว"]);
 for(const k of Object.keys(TST_N))delete TST_N[k];Object.assign(TST_N,Object.fromEntries(TST),{approved:"ดำเนินการเสร็จแล้ว",ready:"ดำเนินการเสร็จแล้ว"});
 GATED.clear();GATED.add("published");DONE_ST.clear();DONE_ST.add("published");
-const KIND_NEW=[["content","Content","var(--accent)"],["aw","Graphic AW","var(--ig)"],["shoot","ถ่าย VDO / ถ่ายภาพ","var(--chili)"],["video","VDO","var(--yt)"],["edit","Editing VDO","var(--plum)"],["marketplace","Marketplace","var(--mango)"],["seo","SEO/AEO/GEO","var(--sky)"],["ads","Digital Ads","var(--fb)"],["strategy","Digital Marketing Strategy","var(--ink)"],["line","LINE OA","var(--line-oa)"]];
+const KIND_NEW=[["content","Content","var(--accent)"],["aw","Graphic AW","var(--ig)"],["shoot","ถ่าย VDO / ถ่ายภาพ","var(--chili)"],["video","VDO","var(--yt)"],["edit","Editing VDO","var(--plum)"],["marketplace","Marketplace","var(--mango)"],["seo","SEO/AEO/GEO","var(--sky)"],["ads","Digital Ads","var(--fb)"],["strategy","Digital Marketing Strategy","var(--ink)"],["line","LINE OA","var(--line-oa)"],["website","Website","var(--sky)"],["catalog","Catalog","var(--mango)"],["meeting","ประชุม","var(--sky)"],["leave","ลา","var(--muted)"]];
 for(const k of Object.keys(KIND))delete KIND[k];for(const k of Object.keys(KIND_C))delete KIND_C[k];KIND_NEW.forEach(([k,n,c])=>{KIND[k]=n;KIND_C[k]=c});
 const ASSIGNEES=["เก้า","ปราย","นัท"];
 const whoOf=t=>Array.isArray(t.assignees)&&t.assignees.length?t.assignees:String(t.assignee||"").split(/\s*[,،]\s*/).map(s=>s.trim()).filter(Boolean);
@@ -748,3 +748,7 @@ VIEWS.board=()=>{normTasks();const mode=["timeline","month","board","list"].incl
 ACT.boardMode=el=>{S.ui.bmode=el.dataset.m;forceRender()};
 ACT.tlMonth=el=>{const d=+el.dataset.d;if(!d){S.ui.tlMonth=today().slice(0,7)}else{const[y,m]=monthOfUi().split("-").map(Number);const x=new Date(y,m-1+d,1);S.ui.tlMonth=x.getFullYear()+"-"+pad(x.getMonth()+1)}forceRender()};
 ACT.tlF=el=>{S.ui.tf={...(S.ui.tf||{}),[el.dataset.k]:el.value};forceRender()};
+
+// Content Planner: team names in the owner picker.
+const _openDlgOW=openDlg;openDlg=function(o){_openDlgOW(o);const dl=$("#dlgBody #teamList");if(!$("#dlgBody #pOwner")||!dl)return;
+  const have=new Set([...dl.options].map(x=>x.value));for(const n of [...ASSIGNEES].reverse())if(!have.has(n))dl.insertAdjacentHTML("afterbegin",`<option value="${esc(n)}">`)};
