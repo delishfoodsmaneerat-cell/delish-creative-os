@@ -1,4 +1,3 @@
-
 // ================= MARKETING HUB MODULES (merged from Apps Script preview) =================
 // Content Planner · Performance · Idea Vault · Team — real data only; the preview's mock rows are not imported.
 const STAGES=[["idea","Idea"],["scripting","Scripting"],["producing","Producing"],["scheduled","Scheduled"],["published","Published"]];
@@ -7,7 +6,8 @@ const STAGE_C={idea:"var(--line)",scripting:"var(--mango)",producing:"var(--sky)
 const stageFromStatus=s=>s==="posted"?"published":s==="scheduled"?"scheduled":"idea";
 const statusFromStage=(stg,cur)=>stg==="published"?"posted":stg==="scheduled"?"scheduled":"draft";
 const stageOf=p=>p.stage||stageFromStatus(p.status);
-const PILLARS=["เมนู/สูตรอาหาร","สินค้า/วัตถุดิบ","โปรโมชัน","เบื้องหลังฟาร์ม","สุขภาพ/ความรู้","B2B/เชฟ"];
+const PILLAR_DESC={"เรื่องเล่าจากวัตถุดิบ":"แนะนำวัตถุดิบ ที่มา วิธีเลือก จุดเด่น และเมนู","Deligin ก่อนจะมาเป็นจานโปรด":"ฟาร์ม ฤดูกาล ความสด และ Traceability","Delish อยากให้ลอง":"สินค้าแนะนำ ไอเดียมื้ออาหาร","People Behind the Plate":"เชฟและผู้เชี่ยวชาญ","In Season with Delish":"ของตามฤดูกาล Limited Finds และสินค้าใหม่","โปรโมชัน":"โปรโมชันและข้อเสนอพิเศษ","เบื้องหลังฟาร์ม":"เบื้องหลังการปลูก เก็บเกี่ยว และทีมงาน"};
+const PILLARS=Object.keys(PILLAR_DESC);
 const GOALS={awareness:"Awareness",engagement:"Engagement",traffic:"Traffic",sales:"Sales",trust:"Trust",leads:"Leads (B2B)"};
 const stagePill=k=>`<span class="ch" style="--c:${STAGE_C[k]||"var(--muted)"}">${STAGE_N[k]||k}</span>`;
 S.team=[];S.ideas=[];S.followers=[];S.fgoals=[];
@@ -650,3 +650,7 @@ const _openDlgP=openDlg;openDlg=function(o){_openDlgP(o);const sku=$("#dlgBody #
   sku.closest(".row")?.insertAdjacentHTML("afterend",`<div class="cnt" id="plHint"></div>`);
   const chk=()=>{const it=S.priceItems.find(i=>i.id===sku.value.trim().toUpperCase());$("#plHint").innerHTML=it?`พบในราคาจัดซื้อ: ${esc(it.name)} · ${baht(it.unitPrice)}/${esc(it.unit)} <button class="btn sm" type="button" id="plFillBtn">เติมข้อมูล</button>`:"";const b=$("#plFillBtn");if(b)b.onclick=()=>plFill(it,false)};
   sku.addEventListener("input",chk);chk()};
+
+// Content Pillars: show each pillar's description in every pillar picker.
+const _openDlgPL=openDlg;openDlg=function(o){_openDlgPL(o);$$("#dlgBody datalist").forEach(dl=>dl.querySelectorAll("option").forEach(op=>{const d=PILLAR_DESC[op.value];if(d)op.label=d}))};
+const _ideasPL=VIEWS.ideas;VIEWS.ideas=()=>{_ideasPL();$$("#v-ideas datalist option").forEach(op=>{const d=PILLAR_DESC[op.value];if(d)op.label=d})};
