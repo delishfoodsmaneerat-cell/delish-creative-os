@@ -10,6 +10,7 @@ const stageOf=p=>p.stage||stageFromStatus(p.status);
 const PILLAR_DESC={"เรื่องเล่าจากวัตถุดิบ":"แนะนำวัตถุดิบ ที่มา วิธีเลือก จุดเด่น และเมนู","Deligin ก่อนจะมาเป็นจานโปรด":"ฟาร์ม ฤดูกาล ความสด และ Traceability","Delish อยากให้ลอง":"สินค้าแนะนำ ไอเดียมื้ออาหาร","People Behind the Plate":"เชฟและผู้เชี่ยวชาญ","In Season with Delish":"ของตามฤดูกาล Limited Finds และสินค้าใหม่","โปรโมชัน":"โปรโมชันและข้อเสนอพิเศษ","เบื้องหลังฟาร์ม":"เบื้องหลังการปลูก เก็บเกี่ยว และทีมงาน","Specialty store":"คอนเทนต์ร้าน Specialty store","Promotion / special day":"โปรโมชันและวันสำคัญ","B2M":""};
 const PILLARS=Object.keys(PILLAR_DESC);
 const GOALS={awareness:"Awareness",engagement:"Engagement",traffic:"Traffic",sales:"Sales",trust:"Trust",leads:"Leads (B2B)"};
+const ownersOf=p=>String(p.owner||"").split(/\s*,\s*/).map(s=>s.trim()).filter(Boolean);
 const stagePill=k=>`<span class="ch" style="--c:${STAGE_C[k]||"var(--muted)"}">${STAGE_N[k]||k}</span>`;
 S.team=[];S.ideas=[];S.followers=[];S.fgoals=[];
 COL.team="team";COL.ideas="ideas";COL.followers="followers";COL.fgoals="follower_goals";
@@ -23,8 +24,8 @@ Pillar: ${V("pPillar")||"-"} เป้าหมาย: ${GOALS[V("pGoal")]||"-"}
 ACT.useHook=el=>{$("#pHook").value=el.textContent;$("#hookOut").innerHTML=""};
 
 // ---------- CONTENT PLANNER ----------
-VIEWS.planner=()=>{const f=S.ui.pf||(S.ui.pf={});let rows=S.posts.filter(p=>(!f.stage||stageOf(p)===f.stage)&&(!f.ch||p.channel===f.ch)&&(!f.pillar||p.pillar===f.pillar)&&(!f.owner||p.owner===f.owner));
-  rows.sort((a,b)=>(a.date||"9999").localeCompare(b.date||"9999"));const pillars=[...new Set([...PILLARS,...S.posts.map(p=>p.pillar).filter(Boolean)])];const owners=[...new Set(S.posts.map(p=>p.owner).filter(Boolean))];
+VIEWS.planner=()=>{const f=S.ui.pf||(S.ui.pf={});let rows=S.posts.filter(p=>(!f.stage||stageOf(p)===f.stage)&&(!f.ch||p.channel===f.ch)&&(!f.pillar||p.pillar===f.pillar)&&(!f.owner||ownersOf(p).includes(f.owner)));
+  rows.sort((a,b)=>(a.date||"9999").localeCompare(b.date||"9999"));const pillars=[...new Set([...PILLARS,...S.posts.map(p=>p.pillar).filter(Boolean)])];const owners=[...new Set(S.posts.flatMap(ownersOf))];
   const cnt=k=>S.posts.filter(p=>stageOf(p)===k).length;
   $("#v-planner").innerHTML=`<div class="vhead"><div><h1>Content Planner</h1><p>${S.posts.length} คอนเทนต์ · คลิกที่ขั้นตอนเพื่อเลื่อนไปขั้นถัดไป · ข้อมูลชุดเดียวกับปฏิทินและ AI คอนเทนต์</p></div><button class="btn primary" data-act="newPost" data-d="">＋ เพิ่มคอนเทนต์</button></div>
   <div class="panel"><div style="display:flex;height:12px;border-radius:6px;overflow:hidden;background:var(--sunk)">${STAGES.map(([k])=>cnt(k)?`<div style="flex:${cnt(k)};background:${STAGE_C[k]}"></div>`:"").join("")}</div>
@@ -74,7 +75,7 @@ ACT.ideaPlan=async el=>{const x=S.ideas.find(i=>i.id===el.dataset.id);if(!x||x.u
 
 // ---------- TEAM ----------
 const TACC={admin:"Admin (Editor ขึ้นไป)",editor:"Editor/Contributor",viewer:"Viewer"};
-VIEWS.team=()=>{const t=today();const load=n=>{const ts=S.tasks.filter(x=>(x.assignee||"").trim()===n&&!DONE_ST.has(x.status));return{open:ts.length,late:ts.filter(x=>x.due&&x.due<t).length,posts:S.posts.filter(p=>p.owner===n&&stageOf(p)!=="published").length}};
+VIEWS.team=()=>{const t=today();const load=n=>{const ts=S.tasks.filter(x=>String(x.assignee||"").split(/\s*,\s*/).includes(n)&&!DONE_ST.has(x.status));return{open:ts.length,late:ts.filter(x=>x.due&&x.due<t).length,posts:S.posts.filter(p=>ownersOf(p).includes(n)&&stageOf(p)!=="published").length}};
   $("#v-team").innerHTML=`<div class="vhead"><div><h1>ทีม</h1><p>รายชื่อทีม บทบาท และภาระงานจริงจากบอร์ดงานและ Content Planner</p></div>${S.canEdit?`<button class="btn primary" data-act="editMember">＋ เพิ่มสมาชิก</button>`:""}</div>
   <div class="note"><b>สิทธิ์จริงกำหนดจาก${SHARE_WHERE}</b> (Viewer / Contributor / Editor) และตรวจที่ฐานข้อมูล ช่อง “สิทธิ์” ในรายชื่อนี้เป็นข้อมูลอ้างอิงของทีม ไม่ได้เปิดหรือปิดสิทธิ์ให้ใคร · ชื่อในรายชื่อต้องตรงกับช่อง “ผู้รับผิดชอบ” จึงนับภาระงานได้</div>
   <div class="kpis"><div class="kpi"><small>สมาชิก</small><b>${S.team.length}</b></div>${Object.entries(TACC).map(([k,v])=>`<div class="kpi"><small>${v}</small><b>${S.team.filter(m=>m.access===k).length}</b></div>`).join("")}</div>
@@ -749,6 +750,8 @@ ACT.boardMode=el=>{S.ui.bmode=el.dataset.m;forceRender()};
 ACT.tlMonth=el=>{const d=+el.dataset.d;if(!d){S.ui.tlMonth=today().slice(0,7)}else{const[y,m]=monthOfUi().split("-").map(Number);const x=new Date(y,m-1+d,1);S.ui.tlMonth=x.getFullYear()+"-"+pad(x.getMonth()+1)}forceRender()};
 ACT.tlF=el=>{S.ui.tf={...(S.ui.tf||{}),[el.dataset.k]:el.value};forceRender()};
 
-// Content Planner: team names in the owner picker.
-const _openDlgOW=openDlg;openDlg=function(o){_openDlgOW(o);const dl=$("#dlgBody #teamList");if(!$("#dlgBody #pOwner")||!dl)return;
-  const have=new Set([...dl.options].map(x=>x.value));for(const n of [...ASSIGNEES].reverse())if(!have.has(n))dl.insertAdjacentHTML("afterbegin",`<option value="${esc(n)}">`)};
+// Content Planner: tick one or more owners (stored as “เก้า, ปราย”).
+const _openDlgOW=openDlg;openDlg=function(o){_openDlgOW(o);const inp=$("#dlgBody #pOwner");if(!inp||inp.type==="hidden")return;
+  const cur=String(inp.value||"").split(/\s*,\s*/).map(s=>s.trim()).filter(Boolean);const names=[...new Set([...ASSIGNEES,...cur])];
+  inp.closest("label").outerHTML=`<label class="f">ผู้รับผิดชอบ (เลือกได้หลายคน)<div class="chips" id="pWho">${names.map(n=>`<label class="chk"><input type="checkbox" value="${esc(n)}" ${cur.includes(n)?"checked":""}><span>${esc(n)}</span></label>`).join("")}</div><input type="hidden" id="pOwner" value="${esc(cur.join(", "))}"></label>`;
+  $$("#pWho input").forEach(c=>c.onchange=()=>{$("#pOwner").value=$$("#pWho input:checked").map(x=>x.value).join(", ")})};
