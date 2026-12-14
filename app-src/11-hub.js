@@ -655,3 +655,92 @@ const _openDlgP=openDlg;openDlg=function(o){_openDlgP(o);const sku=$("#dlgBody #
 // Content Pillars: show each pillar's description in every pillar picker.
 const _openDlgPL=openDlg;openDlg=function(o){_openDlgPL(o);$$("#dlgBody datalist").forEach(dl=>dl.querySelectorAll("option").forEach(op=>{const d=PILLAR_DESC[op.value];if(d)op.label=d}))};
 const _ideasPL=VIEWS.ideas;VIEWS.ideas=()=>{_ideasPL();$$("#v-ideas datalist option").forEach(op=>{const d=PILLAR_DESC[op.value];if(d)op.label=d})};
+
+// ================= WORK BOARD v2: task types · 4 statuses · assignees · Timeline & monthly table =================
+// Status keys stay compatible with stored data: "published" is shown as “ดำเนินการเสร็จแล้ว”; older approved/ready are read as done.
+TST.splice(0,TST.length,["todo","รอบรีฟ"],["doing","กำลังดำเนินการ"],["review","รอตรวจ"],["published","ดำเนินการเสร็จแล้ว"]);
+for(const k of Object.keys(TST_N))delete TST_N[k];Object.assign(TST_N,Object.fromEntries(TST),{approved:"ดำเนินการเสร็จแล้ว",ready:"ดำเนินการเสร็จแล้ว"});
+GATED.clear();GATED.add("published");DONE_ST.clear();DONE_ST.add("published");
+const KIND_NEW=[["content","Content","var(--accent)"],["aw","Graphic AW","var(--ig)"],["shoot","งานถ่ายวีดีโอ","var(--chili)"],["video","VDO","var(--yt)"],["edit","Editing VDO","var(--plum)"],["marketplace","Marketplace","var(--mango)"],["seo","SEO/AEO/GEO","var(--sky)"],["ads","Digital Ads","var(--fb)"],["strategy","Digital Marketing Strategy","var(--ink)"],["line","LINE OA","var(--line-oa)"]];
+for(const k of Object.keys(KIND))delete KIND[k];for(const k of Object.keys(KIND_C))delete KIND_C[k];KIND_NEW.forEach(([k,n,c])=>{KIND[k]=n;KIND_C[k]=c});
+const ASSIGNEES=["เก้า","ปราย","นัท"];
+const ST_C={todo:"var(--muted)",doing:"var(--sky)",review:"var(--mango)",published:"var(--accent)"};
+function normTasks(){for(const t of S.tasks)if(t.status==="approved"||t.status==="ready")t.status="published"}
+{const _r=render,_fr=forceRender;render=function(){normTasks();return _r()};forceRender=function(){normTasks();return _fr()}}
+ACT.approve=async el=>{const t=S.tasks.find(x=>x.id===el.dataset.id);if(!t)return;const d=el.dataset.d;
+  try{await db.collection("approvals").doc(t.id).set({decision:d,rev:t.rev||0,note:V("apNote"),by:S.me?.id||null,at:nowISO()});
+    const s=d==="approved"?"published":"doing";const patch={status:s,statusLog:[...(t.statusLog||[]),{s,at:nowISO(),by:S.me?.id||null,note:d==="approved"?"อนุมัติ":"ขอแก้ไข"}].slice(-40)};if(s==="published"&&!t.doneAt)patch.doneAt=nowISO();
+    await dbUpd(COL.tasks,t.id,patch);toast(d==="approved"?"อนุมัติแล้ว · ดำเนินการเสร็จแล้ว":"ส่งกลับให้แก้ไขแล้ว");closeDlg()}catch(e){toast(dbErr(e))}};
+// Task dialog: assignee picker + start date (used by the Timeline).
+const _openDlgTK=openDlg;openDlg=function(o){_openDlgTK(o);const a=$("#dlgBody #tAssignee");if(!a||a.tagName!=="INPUT")return;const cur=a.value.trim();
+  const names=[...new Set([...ASSIGNEES,...S.team.map(m=>m.name).filter(Boolean),...(cur?[cur]:[])])];
+  a.outerHTML=`<select id="tAssignee"><option value="">— เลือกผู้รับผิดชอบ —</option>${names.map(n=>`<option ${n===cur?"selected":""}>${esc(n)}</option>`).join("")}</select>`;
+  const due=$("#dlgBody #tDue");if(due&&!$("#tStart"))due.closest("label").insertAdjacentHTML("beforebegin",fld("วันเริ่ม","tStart",TD?.start||"","date"))};
+const _dbAddTK=dbAdd;dbAdd=function(col,data){if(col===COL.tasks&&dlg.open&&$("#tStart"))data={...data,start:V("tStart")};return _dbAddTK(col,data)};
+const _safeSaveTK=safeSave;safeSave=function(col,id,data,base){if(col===COL.tasks&&dlg.open&&$("#tStart"))data={...data,start:V("tStart")};return _safeSaveTK(col,id,data,base)};
+
+if(!document.getElementById("tlCss")){const st=document.createElement("style");st.id="tlCss";st.textContent=`
+.tlwrap{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r);background:var(--surface)}
+.tl{display:grid;min-width:1100px;font-size:12px}
+.tl .hd{position:sticky;top:0;background:var(--sunk);padding:6px 0;text-align:center;color:var(--muted);border-bottom:1px solid var(--line)}
+.tl .hd.we{color:var(--chili)} .tl .hd.td{background:var(--accent);color:var(--accent-ink);font-weight:700;border-radius:4px}
+.tl .who{grid-column:1/-1;padding:8px 12px;background:var(--sunk);font-weight:700;font-size:13px;border-top:1px solid var(--line);display:flex;gap:10px;align-items:center}
+.tl .lab{padding:6px 12px;border-top:1px dashed var(--line);display:flex;flex-direction:column;gap:2px;min-width:0;cursor:pointer}
+.tl .lab b{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tl .cellbg{border-top:1px dashed var(--line);border-left:1px solid color-mix(in srgb,var(--line) 50%,transparent)}
+.tl .cellbg.td{background:color-mix(in srgb,var(--accent) 10%,transparent)}
+.tl .bar{align-self:center;height:24px;border-radius:6px;color:#fff;font-size:11px;font-weight:600;padding:0 8px;display:flex;align-items:center;white-space:nowrap;overflow:hidden;cursor:pointer;margin:0 1px}
+.tl .bar.late{outline:2px solid var(--chili);outline-offset:1px}
+.mt{width:100%;border-collapse:collapse;font-size:13px}.mt th,.mt td{border:1px solid var(--line);padding:8px;vertical-align:top;text-align:left}
+.mt th{background:var(--sunk);font-weight:600}.mt td.p{font-weight:700;white-space:nowrap}
+.tchip{display:flex;gap:6px;align-items:flex-start;padding:5px 7px;margin-bottom:5px;border-radius:6px;background:var(--sunk);cursor:pointer;line-height:1.35}
+.tchip i{flex:none;width:8px;height:8px;border-radius:50%;margin-top:5px}
+.stleg{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--muted)}.stleg span{display:flex;align-items:center;gap:6px}.stleg i{width:12px;height:12px;border-radius:3px;display:inline-block}`;document.head.appendChild(st)}
+
+const tStart=t=>t.start||(t.startedAt||t.createdAt||"").slice(0,10)||t.due||"";
+const tEnd=t=>{const s=tStart(t);const e=t.due||s;return e<s?s:e};
+function tlTasks(){const f=S.ui.bf||{},tf=S.ui.tf||{};return S.tasks.filter(t=>(!f.kind||t.kind===f.kind)&&(!tf.who||(tf.who==="-"?!t.assignee:t.assignee===tf.who))&&(!tf.st||t.status===tf.st)&&(!f.q||(t.title+" "+(t.assignee||"")).toLowerCase().includes(f.q.toLowerCase())))}
+const monthOfUi=()=>S.ui.tlMonth||(S.ui.tlMonth=today().slice(0,7));
+function whoGroups(list){const names=[...ASSIGNEES,...[...new Set(list.map(t=>t.assignee).filter(n=>n&&!ASSIGNEES.includes(n)))]];return[...names.map(n=>[n,list.filter(t=>t.assignee===n)]),["ไม่ระบุผู้รับผิดชอบ",list.filter(t=>!t.assignee)]].filter(([n,ts])=>ts.length||ASSIGNEES.includes(n))}
+const stLegend=()=>`<div class="stleg">${TST.map(([k,n])=>`<span><i style="background:${ST_C[k]}"></i>${n}</span>`).join("")}<span><i style="outline:2px solid var(--chili);background:transparent"></i>เลยกำหนด</span></div>`;
+
+function tlView(list){const m=monthOfUi();const[y,mo]=m.split("-").map(Number);const n=new Date(y,mo,0).getDate();const first=m+"-01",last=m+"-"+pad(n);const td=today();
+  const inM=list.filter(t=>{const s=tStart(t),e=tEnd(t);return s&&s<=last&&e>=first});
+  const col=d=>(d<first?1:d>last?n:+d.slice(8))+1;let r=1;
+  let h=`<div class="tl" style="grid-template-columns:240px repeat(${n},minmax(26px,1fr))"><div class="hd" style="text-align:left;padding-left:12px;grid-row:1;grid-column:1">งาน</div>`;
+  for(let d=1;d<=n;d++){const ds=m+"-"+pad(d);const dow=new Date(y,mo-1,d).getDay();h+=`<div class="hd ${ds===td?"td":dow===0||dow===6?"we":""}" style="grid-row:1;grid-column:${d+1}">${d}</div>`}
+  for(const[who,ts]of whoGroups(inM)){r++;h+=`<div class="who" style="grid-row:${r}">${esc(who)} <span class="cnt">${ts.length} งาน</span></div>`;
+    if(!ts.length){r++;h+=`<div class="lab cnt" style="grid-row:${r};grid-column:1/-1;cursor:default">ไม่มีงานในเดือนนี้</div>`;continue}
+    for(const t of ts.sort((a,b)=>tStart(a).localeCompare(tStart(b)))){r++;const s=col(tStart(t)),e=col(tEnd(t));const late=overdue(t);
+      h+=`<div class="lab" data-act="openTask" data-id="${t.id}" style="grid-row:${r};grid-column:1"><b title="${esc(t.title)}">${esc(t.title)}</b><span>${kchip(t.kind)}</span></div>`;
+      for(let d=1;d<=n;d++)h+=`<div class="cellbg ${m+"-"+pad(d)===td?"td":""}" style="grid-row:${r};grid-column:${d+1}"></div>`;
+      h+=`<div class="bar ${late?"late":""}" data-act="openTask" data-id="${t.id}" style="grid-row:${r};grid-column:${s}/${e+1};background:${ST_C[t.status]||"var(--muted)"}" title="${esc(t.title)} · ${TST_N[t.status]||t.status} · ${thDate(tStart(t))} – ${thDate(tEnd(t))}">${TST_N[t.status]||t.status}${t.due?" · ส่ง "+thDate(t.due):""}</div>`}}
+  return`${stLegend()}<div class="tlwrap" style="margin-top:8px">${h}</div></div><div class="cnt" style="margin-top:6px">แถบเริ่มที่ “วันเริ่ม” (ถ้าไม่ได้ใส่ ใช้วันที่สร้างงาน) และจบที่ “กำหนดส่ง” · กดที่งานหรือแถบเพื่อเปิดรายละเอียด</div>`}
+
+function monthTable(list){const m=monthOfUi();const[y,mo]=m.split("-").map(Number);const n=new Date(y,mo,0).getDate();const first=m+"-01",last=m+"-"+pad(n);
+  const weeks=[];let d=new Date(y,mo-1,1);while(ymd(d)<=last){const s=ymd(d);const e=new Date(d);e.setDate(e.getDate()+(7-((d.getDay()+6)%7))-1);const ee=ymd(e)>last?last:ymd(e);weeks.push([s,ee]);d=new Date(e);d.setDate(d.getDate()+1)}
+  const inM=list.filter(t=>{const s=tStart(t),e=tEnd(t);return s&&s<=last&&e>=first});
+  const chip=t=>`<div class="tchip" data-act="openTask" data-id="${t.id}" title="${esc(TST_N[t.status]||"")}"><i style="background:${ST_C[t.status]||"var(--muted)"};${overdue(t)?"outline:2px solid var(--chili);outline-offset:1px":""}"></i><span>${esc(t.title)}<br><span class="cnt">${esc(KIND[t.kind]||t.kind||"")}${t.due?" · ส่ง "+thDate(t.due):""}</span></span></div>`;
+  const kp=TST.map(([k,nm])=>`<div class="kpi"><small>${nm}</small><b style="color:${ST_C[k]}">${inM.filter(t=>t.status===k).length}</b></div>`).join("");
+  return`<div class="kpis">${kp}<div class="kpi alert"><small>เลยกำหนด</small><b>${inM.filter(overdue).length}</b></div></div>${stLegend()}
+   <div class="tablewrap" style="margin-top:8px"><table class="mt" style="min-width:${180+weeks.length*190}px"><thead><tr><th style="width:150px">ผู้รับผิดชอบ</th>${weeks.map(([s,e],i)=>`<th>สัปดาห์ ${i+1}<div class="cnt">${+s.slice(8)}–${+e.slice(8)} ${TH_M[mo-1].slice(0,3)}.</div></th>`).join("")}<th style="width:150px">สรุปเดือน</th></tr></thead><tbody>
+   ${whoGroups(inM).map(([who,ts])=>`<tr><td class="p">${esc(who)}</td>${weeks.map(([s,e])=>{const w=ts.filter(t=>tStart(t)<=e&&tEnd(t)>=s);return`<td>${w.map(chip).join("")||`<span class="cnt">—</span>`}</td>`}).join("")}
+     <td>${TST.map(([k,nm])=>{const c=ts.filter(t=>t.status===k).length;return c?`<div class="cnt"><span style="color:${ST_C[k]}">●</span> ${nm} ${c}</div>`:""}).join("")||`<span class="cnt">ไม่มีงาน</span>`}</td></tr>`).join("")}</tbody></table></div>`}
+
+const _boardBaseV2=VIEWS.board;
+VIEWS.board=()=>{normTasks();const mode=["timeline","month","board","list"].includes(S.ui.bmode)?S.ui.bmode:(S.ui.bmode="timeline");if(mode==="board"||mode==="list")S.ui.board=mode;const f=S.ui.bf||(S.ui.bf={}),tf=S.ui.tf||(S.ui.tf={});
+  const tabs=`<div class="tabs" role="tablist">${[["timeline","Timeline"],["month","ตารางรายเดือน"],["board","บอร์ดสถานะ"],["list","รายการ"]].map(([k,n])=>`<button role="tab" aria-selected="${mode===k}" data-act="boardMode" data-m="${k}">${n}</button>`).join("")}</div>`;
+  if(mode==="board"||mode==="list"){_boardBaseV2();const t=$("#v-board .vhead .tabs");if(t)t.outerHTML=tabs;const p=$("#v-board .vhead p");if(p)p.textContent="ลากการ์ดเพื่อเปลี่ยนสถานะ (มือถือ: เปิดการ์ดแล้วเลือกสถานะ) งานต้องผ่านการอนุมัติจาก Editor ก่อนเป็น “ดำเนินการเสร็จแล้ว”";return}
+  const m=monthOfUi();const list=tlTasks();
+  $("#v-board").innerHTML=`<div class="vhead"><div><h1>บอร์ดงาน</h1><p>ทีมกำลังทำอะไรในแต่ละเดือน ดูเป็น Timeline หรือตารางรายสัปดาห์ งานต้องผ่านการอนุมัติจาก Editor ก่อนเป็น “ดำเนินการเสร็จแล้ว”</p></div>
+    <div class="row">${tabs}<button class="btn primary" data-act="newTask">＋ งานใหม่</button></div></div>
+   <div class="row"><button class="btn sm" data-act="tlMonth" data-d="-1" aria-label="เดือนก่อน">‹</button><b style="font-family:var(--display);font-size:18px;min-width:150px;text-align:center">${thMonth(m)}</b><button class="btn sm" data-act="tlMonth" data-d="1" aria-label="เดือนถัดไป">›</button><button class="btn ghost sm" data-act="tlMonth" data-d="0">เดือนนี้</button>
+    <span class="spacer"></span><input type="search" id="bfQ" placeholder="ค้นหางาน" value="${esc(f.q||"")}" style="max-width:200px" data-live="1">
+    <select data-chg="tlF" data-k="who" style="width:auto"><option value="">ทุกคน</option>${[...ASSIGNEES,"-"].map(n=>`<option value="${n}" ${tf.who===n?"selected":""}>${n==="-"?"ไม่ระบุ":esc(n)}</option>`).join("")}</select>
+    <select data-chg="bf" data-k="kind" style="width:auto"><option value="">ทุกประเภทงาน</option>${opt(KIND,f.kind)}</select>
+    <select data-chg="tlF" data-k="st" style="width:auto"><option value="">ทุกสถานะ</option>${opt(Object.fromEntries(TST),tf.st)}</select></div>
+   ${mode==="timeline"?tlView(list):monthTable(list)}`;
+  const q=$("#bfQ");q.oninput=()=>{S.ui.bf.q=q.value;clearTimeout(q.t);q.t=setTimeout(()=>{const pos=q.selectionStart;forceRender();const nq=$("#bfQ");nq.focus();nq.setSelectionRange(pos,pos)},250)}};
+ACT.boardMode=el=>{S.ui.bmode=el.dataset.m;forceRender()};
+ACT.tlMonth=el=>{const d=+el.dataset.d;if(!d){S.ui.tlMonth=today().slice(0,7)}else{const[y,m]=monthOfUi().split("-").map(Number);const x=new Date(y,m-1+d,1);S.ui.tlMonth=x.getFullYear()+"-"+pad(x.getMonth()+1)}forceRender()};
+ACT.tlF=el=>{S.ui.tf={...(S.ui.tf||{}),[el.dataset.k]:el.value};forceRender()};
