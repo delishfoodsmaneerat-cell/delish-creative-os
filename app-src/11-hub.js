@@ -7,7 +7,7 @@ const STAGE_C={idea:"var(--line)",scripting:"var(--mango)",producing:"var(--sky)
 const stageFromStatus=s=>s==="posted"?"published":s==="scheduled"?"scheduled":"idea";
 const statusFromStage=(stg,cur)=>stg==="published"?"posted":stg==="scheduled"?"scheduled":"draft";
 const stageOf=p=>p.stage||stageFromStatus(p.status);
-const PILLAR_DESC={"เรื่องเล่าจากวัตถุดิบ":"แนะนำวัตถุดิบ ที่มา วิธีเลือก จุดเด่น และเมนู","Deligin ก่อนจะมาเป็นจานโปรด":"ฟาร์ม ฤดูกาล ความสด และ Traceability","Delish อยากให้ลอง":"สินค้าแนะนำ ไอเดียมื้ออาหาร","People Behind the Plate":"เชฟและผู้เชี่ยวชาญ","In Season with Delish":"ของตามฤดูกาล Limited Finds และสินค้าใหม่","โปรโมชัน":"โปรโมชันและข้อเสนอพิเศษ","เบื้องหลังฟาร์ม":"เบื้องหลังการปลูก เก็บเกี่ยว และทีมงาน"};
+const PILLAR_DESC={"เรื่องเล่าจากวัตถุดิบ":"แนะนำวัตถุดิบ ที่มา วิธีเลือก จุดเด่น และเมนู","Deligin ก่อนจะมาเป็นจานโปรด":"ฟาร์ม ฤดูกาล ความสด และ Traceability","Delish อยากให้ลอง":"สินค้าแนะนำ ไอเดียมื้ออาหาร","People Behind the Plate":"เชฟและผู้เชี่ยวชาญ","In Season with Delish":"ของตามฤดูกาล Limited Finds และสินค้าใหม่","โปรโมชัน":"โปรโมชันและข้อเสนอพิเศษ","เบื้องหลังฟาร์ม":"เบื้องหลังการปลูก เก็บเกี่ยว และทีมงาน","Specialty store":"คอนเทนต์ร้าน Specialty store","Promotion / special day":"โปรโมชันและวันสำคัญ","B2M":""};
 const PILLARS=Object.keys(PILLAR_DESC);
 const GOALS={awareness:"Awareness",engagement:"Engagement",traffic:"Traffic",sales:"Sales",trust:"Trust",leads:"Leads (B2B)"};
 const stagePill=k=>`<span class="ch" style="--c:${STAGE_C[k]||"var(--muted)"}">${STAGE_N[k]||k}</span>`;
@@ -661,7 +661,7 @@ const _ideasPL=VIEWS.ideas;VIEWS.ideas=()=>{_ideasPL();$$("#v-ideas datalist opt
 TST.splice(0,TST.length,["todo","รอบรีฟ"],["doing","กำลังดำเนินการ"],["review","รอตรวจ"],["published","ดำเนินการเสร็จแล้ว"]);
 for(const k of Object.keys(TST_N))delete TST_N[k];Object.assign(TST_N,Object.fromEntries(TST),{approved:"ดำเนินการเสร็จแล้ว",ready:"ดำเนินการเสร็จแล้ว"});
 GATED.clear();GATED.add("published");DONE_ST.clear();DONE_ST.add("published");
-const KIND_NEW=[["content","Content","var(--accent)"],["aw","Graphic AW","var(--ig)"],["shoot","งานถ่ายวีดีโอ","var(--chili)"],["video","VDO","var(--yt)"],["edit","Editing VDO","var(--plum)"],["marketplace","Marketplace","var(--mango)"],["seo","SEO/AEO/GEO","var(--sky)"],["ads","Digital Ads","var(--fb)"],["strategy","Digital Marketing Strategy","var(--ink)"],["line","LINE OA","var(--line-oa)"]];
+const KIND_NEW=[["content","Content","var(--accent)"],["aw","Graphic AW","var(--ig)"],["shoot","ถ่าย VDO / ถ่ายภาพ","var(--chili)"],["video","VDO","var(--yt)"],["edit","Editing VDO","var(--plum)"],["marketplace","Marketplace","var(--mango)"],["seo","SEO/AEO/GEO","var(--sky)"],["ads","Digital Ads","var(--fb)"],["strategy","Digital Marketing Strategy","var(--ink)"],["line","LINE OA","var(--line-oa)"]];
 for(const k of Object.keys(KIND))delete KIND[k];for(const k of Object.keys(KIND_C))delete KIND_C[k];KIND_NEW.forEach(([k,n,c])=>{KIND[k]=n;KIND_C[k]=c});
 const ASSIGNEES=["เก้า","ปราย","นัท"];
 const whoOf=t=>Array.isArray(t.assignees)&&t.assignees.length?t.assignees:String(t.assignee||"").split(/\s*[,،]\s*/).map(s=>s.trim()).filter(Boolean);
